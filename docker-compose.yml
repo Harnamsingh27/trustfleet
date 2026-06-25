@@ -1,0 +1,37 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway-go/Dockerfile
+    ports:
+      - "8443:8443"
+    environment:
+      GATEWAY_ADDR: ":8443"
+      CA_CERT: /app/docs/certs/ca.crt
+      SERVER_CERT: /app/docs/certs/server.crt
+      SERVER_KEY: /app/docs/certs/server.key
+      DEVICE_REGISTRY: /app/docs/runtime/devices.json
+      DATA_DIR: /app/docs/data
+      SECURITY_LOG: /app/docs/runtime/security-events.jsonl
+      TELEMETRY_ENCRYPTION_KEY: dev-only-32-byte-key-change-me!!
+    volumes:
+      - ./docs:/app/docs
+
+  device-simulator:
+    build:
+      context: .
+      dockerfile: device-simulator/Dockerfile
+    depends_on:
+      - gateway
+    command: ["python", "device-simulator/simulate_devices.py", "--gateway", "https://gateway:8443", "--mode", "all"]
+    volumes:
+      - ./docs:/app/docs
+
+  ai-security-agent:
+    build:
+      context: .
+      dockerfile: ai-security-agent/Dockerfile
+    command: ["python", "ai-security-agent/ai_security_agent.py"]
+    volumes:
+      - ./docs:/app/docs
+
